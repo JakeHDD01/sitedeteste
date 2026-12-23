@@ -1,8 +1,7 @@
-// Firebase > Configurações do projeto > Seus apps > Web. Cole os valores de lá.
-// Essa config é pública. NUNCA envie o arquivo de "conta de serviço" (service account).
+// Config pública do app Web no Firebase. A proteção dos dados vem das regras do Firestore.
 const firebaseConfig = {
-  apiKey: 'COLE_AQUI',
-  authDomain: 'COLE_AQUI',
-  projectId: 'COLE_AQUI',
-  appId: 'COLE_AQUI'
+  apiKey: 'AIzaSyCrLvq1m_xAjdBWfH-boZxWxkzfg7NNs1Y',
+  authDomain: 'teste-a9769.firebaseapp.com',
+  projectId: 'teste-a9769',
+  appId: '1:563780064915:web:d838cd788c3643ad469f66'
 };
