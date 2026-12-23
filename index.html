@@ -1,265 +1,84 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>RPG</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VEXOR Client</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;700&display=swap" rel="stylesheet">
 <style>
+:root{color-scheme:dark;--k:#000;--s:#110a1c;--p:#a832ff;--w:#fff;--m:#b7aec6}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0}
-body{background:#14121c;color:#eee;font-family:system-ui,sans-serif;display:flex;flex-direction:column}
-#app{display:flex;flex-direction:column;height:100%;width:100%}
-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#1f1b2e}
-main{flex:1;overflow:auto;padding:14px}
-nav{display:flex;background:#1f1b2e;padding-bottom:env(safe-area-inset-bottom,0)}
-nav button{flex:1;background:none;border:0;color:#999;padding:14px 4px;font-size:14px}
-nav button.on{color:#b9a2ff;border-top:2px solid #b9a2ff}
-input,select{width:100%;padding:12px;margin:4px 0 10px;background:#262236;border:1px solid #3a3452;border-radius:8px;color:#eee;font-size:16px}
-label{font-size:13px;color:#aaa}
-button{background:#7c5cff;color:#fff;border:0;border-radius:8px;padding:12px 16px;font-size:16px}
-button.ghost{background:none;color:#b9a2ff;padding:6px 0}
-header button{padding:6px 12px;font-size:14px;background:#3a3452}
-.login{margin:auto;width:85%;max-width:340px;text-align:center}
-.login h1{font-size:48px;margin:0 0 20px}
-.err{color:#ff6b6b;min-height:20px}
-.row{display:flex;justify-content:space-between;align-items:center;padding:12px;background:#1f1b2e;border-radius:10px;margin-bottom:8px}
-.mut{color:#888;text-align:center}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
-.chip{background:#262236;border:1px solid #3a3452;padding:10px 16px;border-radius:20px;color:#ccc}
-.chip.on{background:#7c5cff;color:#fff;border-color:#7c5cff}
-.big{font-size:30px;text-align:center;margin:14px 0}
-.tot{float:right;font-size:22px;font-weight:bold}
-.attr{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #2a2640}
-#msgs{display:flex;flex-direction:column;gap:6px;height:calc(100% - 64px);overflow:auto}
-.m{max-width:80%;padding:8px 12px;border-radius:12px;background:#2c2840;word-wrap:break-word}
-.m.me{align-self:flex-end;background:#7c5cff}
-.m small{display:block;color:#ffd166;font-size:11px}
-.send{display:flex;gap:8px;margin-top:8px}.send input{margin:0}
+body{margin:0;background:var(--k);color:var(--w);font:16px 'Chakra Petch',system-ui,sans-serif}
+main{max-width:420px;margin:0 auto;padding:40px 24px}
+svg{width:96px;display:block}
+h1{font-size:52px;margin:16px 0 4px;letter-spacing:.08em}
+p{color:var(--m);line-height:1.5}
+input,button{width:100%;font:inherit;padding:14px;margin-top:10px;border:1px solid #4b2378;background:var(--s);color:var(--w)}
+button{background:var(--p);border-color:var(--p);font-weight:700;cursor:pointer}
+button.alt{background:none;color:var(--w)}
+:focus-visible{outline:2px solid var(--w);outline-offset:2px}
+#msg{min-height:1.5em;color:var(--w)}
 </style>
 </head>
 <body>
-<div id="app"></div>
-
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<main>
+<svg viewBox="0 0 400 400" aria-hidden="true"><path d="M200 20 356 110V290L200 380 44 290V110Z" fill="none" stroke="#a832ff" stroke-width="26"/><path d="M85 120h60l55 115 55-115h60L200 330Z" fill="#fff"/><path d="M175 120h50l-25 50Z" fill="#a832ff"/></svg>
+<h1>VEXOR</h1>
+<p>Sua conta do VEXOR Client. Quem tem conta ganha o emblema no jogo.</p>
+<div id="fora">
+<input id="nick" placeholder="Nick do Minecraft" maxlength="16" autocomplete="username">
+<input id="senha" type="password" placeholder="Senha (mínimo 8 caracteres)" autocomplete="current-password">
+<button id="entrar">Entrar</button>
+<button id="criar" class="alt">Criar conta</button>
+<p>Use uma senha só para o VEXOR, nunca a da sua conta Microsoft. Guarde bem: ainda não há recuperação.</p>
+</div>
+<div id="dentro" hidden>
+<p>Você entrou como <b id="eu"></b>.</p>
+<button id="sair" class="alt">Sair</button>
+</div>
+<p id="msg" role="status"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
 <script>
-// ===== CONFIGURE AQUI =====
-const firebaseConfig = {
-  apiKey: "AIzaSyDCGCqJq9uwflCWMV5u8s3HQHLDo0byd2E",
-  authDomain: "rpgdosamigos-e8602.firebaseapp.com",
-  projectId: "rpgdosamigos-e8602",
-  storageBucket: "rpgdosamigos-e8602.firebasestorage.app",
-  messagingSenderId: "956740783435",
-  appId: "1:956740783435:web:493311cb06e587f3c3ecce",
-  measurementId: "G-G938LE6X3G"
-};
-const MASTER = "Bom e novo", MASTER_PASS = "1234"; // troque a senha do mestre (4 dígitos)!
-// ==========================
-const ATTRS = {forca:"Força",agilidade:"Agilidade",presenca:"Presença",vigor:"Vigor",intelecto:"Intelecto"};
-const DICE = [5,8,10,12,20];
-firebase.initializeApp(firebaseConfig);
-const db = firebase.firestore();
-const $ = s => document.querySelector(s);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let user = localStorage.getItem("rpg_user"), tab = 0, unsub = [], die = 20, qty = 1, extra = "", last = null;
-const isMaster = () => user === MASTER;
-const clear = () => { unsub.forEach(f => f()); unsub = []; };
-const fld = (id,label,val,type="text") => `<label>${label}<input id="${id}" type="${type}" value="${esc(val)}"></label>`;
-
-function loginView(){
-  $("#app").innerHTML = `<div class="login"><h1>🎲 RPG</h1>
-    <input id="n" placeholder="Nickname">
-    <input id="p" type="password" inputmode="numeric" maxlength="4" placeholder="Senha (4 dígitos)">
-    <p class="mut" style="font-size:12px">Seu nickname e sua senha são criados pelo mestre.</p>
-    <p id="e" class="err"></p><button id="go">Entrar</button></div>`;
-  $("#go").onclick = async () => {
-    const e = $("#e"); let name = $("#n").value.trim(); const pass = $("#p").value.trim();
-    if(!name) return e.textContent = "Digite seu nickname";
-    if(!/^\d{4}$/.test(pass)) return e.textContent = "A senha precisa ter 4 números";
-    if(name.toLowerCase() === MASTER.toLowerCase()){
-      if(pass !== MASTER_PASS) return e.textContent = "Senha incorreta";
-      name = MASTER;
-    } else {
-      try{
-        e.style.color = "#aaa"; e.textContent = "Conectando...";
-        const r = db.collection("users").doc(name.toLowerCase());
-        const t = new Promise((_,rej) => setTimeout(() => rej(new Error("Sem resposta do Firestore. Confira se o banco foi criado (modo de teste) e se há internet.")), 10000));
-        const sn = await Promise.race([r.get(), t]);
-        e.style.color = "";
-        if(!sn.exists) return e.textContent = "Jogador não encontrado. Peça ao mestre pra criar seu perfil.";
-        const d = sn.data();
-        if(!d.pass) await r.update({pass});
-        else if(d.pass !== pass) return e.textContent = "Senha incorreta";
-        e.textContent = "";
-      }catch(err){ e.style.color = ""; return e.textContent = "Erro: " + (err.message || err); }
+const $ = id => document.getElementById(id);
+const say = t => $('msg').textContent = t;
+if (!window.firebase || firebaseConfig.apiKey.includes('COLE')) say('Falta configurar o config.js.');
+else {
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth(), db = firebase.firestore();
+  const show = user => {
+    $('fora').hidden = !!user; $('dentro').hidden = !user;
+    if (user) $('eu').textContent = user.displayName || user.email.split('@')[0];
+  };
+  // grava o nick na lista do emblema (só na primeira vez)
+  const perfil = async nick => {
+    const ref = db.collection('perfis').doc(nick.toLowerCase());
+    if (!(await ref.get()).exists) await ref.set({ nick });
+  };
+  const go = async novo => {
+    const nick = $('nick').value.trim(), senha = $('senha').value;
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(nick)) return say('Nick: 3 a 16 letras, números ou _.');
+    if (senha.length < 8) return say('A senha precisa de 8 caracteres ou mais.');
+    const email = nick.toLowerCase() + '@users.vexorclient.com';
+    say('Aguarde...');
+    try {
+      const { user } = novo
+        ? await auth.createUserWithEmailAndPassword(email, senha)
+        : await auth.signInWithEmailAndPassword(email, senha);
+      if (novo) await user.updateProfile({ displayName: nick });
+      await perfil(user.displayName || nick);
+      say(''); $('senha').value = ''; show(user);
+    } catch (e) {
+      say((novo ? 'Não deu para criar a conta: ' : 'Não deu para entrar: ') + e.message);
     }
-    user = name; localStorage.setItem("rpg_user", name); tab = 0; appView();
   };
+  $('entrar').onclick = () => go(false);
+  $('criar').onclick = () => go(true);
+  $('sair').onclick = () => auth.signOut();
+  auth.onAuthStateChanged(show);
 }
-
-function appView(){
-  clear();
-  const tabs = isMaster() ? ["👥 Jogadores","🎲 Rolagens","🗺 Mapa","💬 Chat"] : ["🧍 Ficha","🎲 Dados","🗺 Mapa","💬 Chat"];
-  $("#app").innerHTML = `<header><b>${isMaster() ? "👑 Mestre" : esc(user)}</b><button id="out">Sair</button></header>
-    <main id="main"></main>
-    <nav>${tabs.map((t,i) => `<button data-i="${i}" class="${i===tab?"on":""}">${t}</button>`).join("")}</nav>`;
-  $("#out").onclick = () => { clear(); localStorage.removeItem("rpg_user"); user = null; loginView(); };
-  document.querySelectorAll("nav button").forEach(b => b.onclick = () => { tab = +b.dataset.i; appView(); });
-  (isMaster() ? [players, () => rolls(true), mapa, chat] : [sheet, dicePage, mapa, chat])[tab]();
-}
-
-// ---- Mestre: jogadores + editor ----
-function players(){
-  $("#main").innerHTML = `<button id="nw" style="width:100%;margin-bottom:12px">＋ Novo jogador</button><div id="l"></div>`;
-  $("#nw").onclick = novoJogador;
-  unsub.push(db.collection("users").onSnapshot(s => {
-    $("#l").innerHTML = s.docs.map(d => { const m = d.data();
-      return `<div class="row" data-id="${esc(d.id)}"><div><b>${esc(m.name || d.id)}</b><br><small class="mut">${m.char ? esc(m.char)+" • "+esc(m.job) : "Sem ficha"}</small></div>✏️</div>`;
-    }).join("") || `<p class="mut">Nenhum jogador ainda</p>`;
-    document.querySelectorAll(".row[data-id]").forEach(r => r.onclick = () => editor(r.dataset.id));
-  }));
-}
-
-function novoJogador(){
-  clear();
-  $("#main").innerHTML = `<button id="bk" class="ghost">← Voltar</button><h3>Novo jogador</h3>
-    ${fld("nn","Nickname","")}${fld("np","Senha (4 números)","")}
-    <p id="ne" class="err"></p><button id="nc" style="width:100%">Criar e montar ficha</button>`;
-  $("#np").maxLength = 4; $("#np").inputMode = "numeric";
-  $("#bk").onclick = appView;
-  $("#nc").onclick = async () => {
-    const name = $("#nn").value.trim(), pass = $("#np").value.trim(), e = $("#ne");
-    if(!name) return e.textContent = "Digite o nickname";
-    if(name.toLowerCase() === MASTER.toLowerCase()) return e.textContent = "Esse nome é do mestre";
-    if(/[\/]/.test(name)) return e.textContent = "Não use / no nome";
-    if(!/^\d{4}$/.test(pass)) return e.textContent = "A senha precisa ter 4 números";
-    try{
-      const r = db.collection("users").doc(name.toLowerCase());
-      if((await r.get()).exists) return e.textContent = "Já existe um jogador com esse nickname";
-      await r.set({name, pass, char:"", job:"", skills:[], attrs:{}});
-      editor(name.toLowerCase());
-    }catch(err){ e.textContent = "Erro: " + (err.message || err); }
-  };
-}
-
-async function editor(id){
-  clear();
-  const d = (await db.collection("users").doc(id).get()).data() || {}, sk = d.skills || [], a = d.attrs || {};
-  $("#main").innerHTML = `<button id="bk" class="ghost">← Voltar</button><h3>Ficha de ${esc(id)}</h3>
-    ${fld("f_char","Nome do personagem",d.char)}${fld("f_job","Profissão",d.job)}
-    <h4>Perícias</h4>${[0,1,2,3].map(i => fld("s"+i,"Perícia "+(i+1),sk[i])).join("")}
-    <h4>Atributos</h4>${Object.entries(ATTRS).map(([k,v]) => fld("a_"+k,v,a[k],"number")).join("")}
-    <button id="sv" style="width:100%">Salvar ficha</button>
-    <button id="rp" class="ghost" style="width:100%;margin-top:10px">🔑 Resetar senha do jogador</button>`;
-  $("#bk").onclick = appView;
-  $("#rp").onclick = async () => { await db.collection("users").doc(id).update({pass:""}); alert("Senha resetada. No próximo login, a senha digitada vira a nova."); };
-  $("#sv").onclick = async () => {
-    await db.collection("users").doc(id).update({
-      char: $("#f_char").value.trim(), job: $("#f_job").value.trim(),
-      skills: [0,1,2,3].map(i => $("#s"+i).value.trim()),
-      attrs: Object.fromEntries(Object.keys(ATTRS).map(k => [k, $("#a_"+k).value.trim()]))
-    });
-    appView();
-  };
-}
-
-// ---- Jogador: própria ficha ----
-function sheet(){
-  $("#main").innerHTML = `<div id="s"></div>`;
-  unsub.push(db.collection("users").doc(user.toLowerCase()).onSnapshot(s => {
-    const d = s.data() || {};
-    if(!d.char){ $("#s").innerHTML = `<p class="mut">Aguardando o mestre montar sua ficha...</p>`; return; }
-    const a = d.attrs || {};
-    $("#s").innerHTML = `<h2 style="margin:0">${esc(d.char)}</h2><p class="mut" style="text-align:left">${esc(d.job)}</p>
-      <h4>Atributos</h4>${Object.entries(ATTRS).map(([k,v]) => `<div class="attr"><span>${v}</span><b>${esc(a[k] || "-")}</b></div>`).join("")}
-      <h4>Perícias</h4>${(d.skills || []).filter(Boolean).map(x => `<div class="attr">⭐ ${esc(x)}</div>`).join("")}`;
-  }));
-}
-
-// ---- Dados ----
-function dicePage(){
-  $("#main").innerHTML = `<div id="ctl"></div><hr style="border-color:#2a2640"><div id="clr"></div><div id="h"></div>`;
-  drawCtl();
-  const cr = db.collection("clearRequests").doc(user.toLowerCase());
-  unsub.push(cr.onSnapshot(sn => {
-    $("#clr").innerHTML = sn.exists ? `<p class="mut">⏳ Pedido enviado, aguardando o mestre</p>` : `<button id="cb" class="ghost">🗑 Pedir para limpar histórico</button>`;
-    if(!sn.exists) $("#cb").onclick = () => cr.set({user, at: firebase.firestore.FieldValue.serverTimestamp()});
-  }));
-  rolls(false, "#h");
-}
-function drawCtl(){
-  $("#ctl").innerHTML = `<label>Dado</label><div class="chips">${DICE.map(d => `<button class="chip ${d===die?"on":""}" data-d="${d}">D${d}</button>`).join("")}</div>
-    <label>Quantidade</label><div class="chips">${[1,2,3,4].map(q => `<button class="chip ${q===qty?"on":""}" data-q="${q}">${q}x</button>`).join("")}</div>
-    <label>+1 dado (atributo)<select id="ex"><option value="">Nenhum</option>${Object.entries(ATTRS).map(([k,v]) => `<option value="${k}" ${k===extra?"selected":""}>${v}</option>`).join("")}</select></label>
-    <button id="rl" style="width:100%">🎲 Rolar ${qty + (extra?1:0)}D${die}</button>
-    ${last ? `<div class="big">${last.join(" + ")} = <b>${last.reduce((a,b)=>a+b,0)}</b></div>` : ""}`;
-  document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { die = +b.dataset.d; drawCtl(); });
-  document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { qty = +b.dataset.q; drawCtl(); });
-  $("#ex").onchange = e => { extra = e.target.value; drawCtl(); };
-  $("#rl").onclick = roll;
-}
-async function roll(){
-  const n = qty + (extra ? 1 : 0);
-  const r = Array.from({length:n}, () => 1 + Math.floor(Math.random() * die));
-  last = r; drawCtl();
-  await db.collection("rolls").add({user, die, qty, extra: extra ? ATTRS[extra] : null, results: r,
-    total: r.reduce((a,b) => a+b, 0), at: firebase.firestore.FieldValue.serverTimestamp()});
-}
-function rolls(all, sel="#main"){
-  let tgt = sel;
-  if(all){ $(sel).innerHTML = `<div id="rq"></div><div id="rls"></div>`; tgt = "#rls"; reqs(); }
-  unsub.push(db.collection("rolls").orderBy("at","desc").limit(100).onSnapshot(s => {
-    const docs = s.docs.map(d => d.data()).filter(m => all || m.user === user);
-    $(tgt).innerHTML = docs.map(m => `<div class="row"><div><b>${all ? esc(m.user)+": " : ""}${m.qty}D${m.die}${m.extra ? " (+1 "+esc(m.extra)+")" : ""}</b><br><small class="mut">${m.results.join(" + ")}</small></div><span class="tot">${m.total}</span></div>`).join("")
-      || `<p class="mut">Nenhuma rolagem ainda</p>`;
-  }));
-}
-function reqs(){
-  unsub.push(db.collection("clearRequests").onSnapshot(s => {
-    $("#rq").innerHTML = s.docs.map(d => { const m = d.data();
-      return `<div class="row" style="border:1px solid #ffd166"><div><b>${esc(m.user)}</b><br><small class="mut">quer apagar o histórico de dados</small></div><div><button data-ok="${esc(d.id)}">✔</button> <button data-no="${esc(d.id)}" style="background:#3a3452">✖</button></div></div>`; }).join("");
-    document.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => approve(b.dataset.ok));
-    document.querySelectorAll("[data-no]").forEach(b => b.onclick = () => db.collection("clearRequests").doc(b.dataset.no).delete());
-  }));
-}
-async function approve(id){
-  const ref = db.collection("clearRequests").doc(id);
-  const u = ((await ref.get()).data() || {}).user;
-  const s = await db.collection("rolls").where("user","==",u).get();
-  for(let i = 0; i < s.docs.length; i += 400){
-    const b = db.batch(); s.docs.slice(i,i+400).forEach(d => b.delete(d.ref)); await b.commit();
-  }
-  await ref.delete();
-}
-
-// ---- Mapa ----
-let zoom = 1;
-function mapa(){
-  $("#main").innerHTML = `<div style="display:flex;gap:8px;margin-bottom:8px"><button id="zm">−</button><button id="zp">＋</button></div>
-    <div style="overflow:auto;height:calc(100% - 52px);background:#1f1b2e;border-radius:8px">
-    <img id="mi" src="mapa.jpg" alt="Mapa" style="width:${zoom*100}%;display:block">
-    <p id="mf" class="mut" style="display:none;padding:20px">Mapa ainda não foi adicionado</p></div>`;
-  $("#mi").onerror = e => { e.target.style.display = "none"; $("#mf").style.display = "block"; };
-  const z = d => { zoom = Math.max(1, Math.min(4, zoom + d)); $("#mi").style.width = zoom*100 + "%"; };
-  $("#zp").onclick = () => z(.5); $("#zm").onclick = () => z(-.5);
-}
-
-// ---- Chat ----
-function chat(){
-  $("#main").innerHTML = `<div id="msgs"></div><div class="send"><input id="t" placeholder="Mensagem"><button id="sd">➤</button></div>`;
-  unsub.push(db.collection("messages").orderBy("at","desc").limit(100).onSnapshot(s => {
-    const box = $("#msgs");
-    box.innerHTML = s.docs.reverse().map(d => { const m = d.data(), me = m.user === user;
-      return `<div class="m ${me?"me":""}">${me ? "" : `<small>${esc(m.user)}</small>`}${esc(m.text)}</div>`; }).join("");
-    box.scrollTop = box.scrollHeight;
-  }));
-  const send = async () => { const t = $("#t").value.trim(); if(!t) return; $("#t").value = "";
-    await db.collection("messages").add({user, text:t, at: firebase.firestore.FieldValue.serverTimestamp()}); };
-  $("#sd").onclick = send;
-  $("#t").onkeydown = e => { if(e.key === "Enter") send(); };
-}
-
-user ? appView() : loginView();
 </script>
 </body>
 </html>
